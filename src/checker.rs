@@ -104,7 +104,9 @@ impl<'a> ExprToZ3<'a> {
                     Operator::Plus => {
                         z3::ast::Int::add(&[left, right])
                     },
-                    Operator::Times => todo!(),
+                    Operator::Times => {
+                        z3::ast::Int::mul(&[left, right])
+                    },
                 }
             },
             Expr::Int(value) => {

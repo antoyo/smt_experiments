@@ -29,6 +29,15 @@ fn main() {
         constraints: Rc::new(|n: z3::ast::Int| n.modulo(2).eq(1)),
     };
 
+    let squared_int = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| {
+            let factor = z3::ast::Int::new_const("factor");
+            let body = n.eq(z3::ast::Int::mul(&[&factor, &factor]));
+            z3::ast::exists_const(&[&factor], &[], &body)
+        }),
+    };
+
     let return_value = Expr::BinaryOp {
         left: Box::new(Expr::Var("n".to_string())),
         operator: Operator::Plus,
@@ -83,9 +92,28 @@ fn main() {
         return_type: even.clone(),
     };
 
+    let return_value = Expr::BinaryOp {
+        left: Box::new(Expr::Var("n".to_string())),
+        operator: Operator::Times,
+        right: Box::new(Expr::Var("n".to_string())),
+    };
+    let square = Function {
+        body: vec![
+            Statement::Return(return_value),
+        ],
+        parameters: vec![
+            Param {
+                name: "n".to_string(),
+                typ: int.clone(),
+            },
+        ],
+        return_type: squared_int.clone(),
+    };
+
     check_function(&succ); // ok
     check_function(&plus2); // ok
     check_function(&plus_odd); // ok
+    check_function(&square); // ok
 
     let return_value = Expr::BinaryOp {
         left: Box::new(Expr::Var("n".to_string())),
