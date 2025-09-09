@@ -60,13 +60,15 @@ impl Visitor {
     }
 
     fn gen_type_constraints(&mut self, typ: &Type) -> (z3::ast::Int, z3::ast::Bool) {
-        let z3_var = self.gen_type_kind_constraints(typ.kind);
-        match typ.constraints {
-            Some(ref constraints) => {
+        match *typ {
+            Type::Constrained { ref base, ref constraints } => {
+                let (z3_var, base_constraints) = self.gen_type_constraints(base);
                 let constraints = constraints(z3_var.clone());
+                let constraints = z3::ast::Bool::and(&[constraints, base_constraints]);
                 (z3_var, constraints.simplify())
             },
-            None => {
+            Type::Builtin(type_kind) => {
+                let z3_var = self.gen_type_kind_constraints(type_kind);
                 (z3_var, z3::ast::Bool::from_bool(true))
             },
         }
@@ -96,7 +98,9 @@ impl<'a> ExprToZ3<'a> {
                 let left = self.to_z3(left);
                 let right = self.to_z3(right);
                 match operator {
-                    Operator::Minus => todo!(),
+                    Operator::Minus => {
+                        z3::ast::Int::sub(&[left, right])
+                    },
                     Operator::Plus => {
                         z3::ast::Int::add(&[left, right])
                     },

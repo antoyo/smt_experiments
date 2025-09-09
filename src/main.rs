@@ -7,21 +7,26 @@ mod ast;
 mod checker;
 
 fn main() {
-    let nat = Type {
-        kind: TypeKind::Int,
-        constraints: Some(Rc::new(|n: z3::ast::Int| n.ge(0))),
+    let int = Type::Builtin(TypeKind::Int);
+    let nat = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| n.ge(0)),
     };
-    let posint = Type {
-        kind: TypeKind::Int,
-        constraints: Some(Rc::new(|n: z3::ast::Int| n.gt(0))),
+    let posint = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| n.gt(0)),
     };
-    let even = Type {
-        kind: TypeKind::Int,
-        constraints: Some(Rc::new(|n: z3::ast::Int| n.modulo(2).eq(0))),
+    let posnat = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| n.gt(0)),
     };
-    let odd = Type {
-        kind: TypeKind::Int,
-        constraints: Some(Rc::new(|n: z3::ast::Int| n.modulo(2).eq(1))),
+    let even = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| n.modulo(2).eq(0)),
+    };
+    let odd = Type::Constrained {
+        base: Box::new(int.clone()),
+        constraints: Rc::new(|n: z3::ast::Int| n.modulo(2).eq(1)),
     };
 
     let return_value = Expr::BinaryOp {
@@ -78,7 +83,27 @@ fn main() {
         return_type: even.clone(),
     };
 
-    check_function(&succ);
-    check_function(&plus2);
-    check_function(&plus_odd);
+    check_function(&succ); // ok
+    check_function(&plus2); // ok
+    check_function(&plus_odd); // ok
+
+    let return_value = Expr::BinaryOp {
+        left: Box::new(Expr::Var("n".to_string())),
+        operator: Operator::Minus,
+        right: Box::new(Expr::Int(1)),
+    };
+    let incorrect = Function {
+        body: vec![
+            Statement::Return(return_value),
+        ],
+        parameters: vec![
+            Param {
+                name: "n".to_string(),
+                typ: int,
+            },
+        ],
+        return_type: posnat.clone(),
+    };
+
+    check_function(&incorrect); // failed to verify
 }

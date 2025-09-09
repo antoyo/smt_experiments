@@ -6,9 +6,12 @@ pub enum TypeKind {
 }
 
 #[derive(Clone)]
-pub struct Type {
-    pub kind: TypeKind,
-    pub constraints: Option<Rc<dyn Fn(z3::ast::Int) -> z3::ast::Bool>>,
+pub enum Type {
+    Builtin(TypeKind),
+    Constrained {
+        base: Box<Type>,
+        constraints: Rc<dyn Fn(z3::ast::Int) -> z3::ast::Bool>,
+    },
 }
 
 pub struct Param {
