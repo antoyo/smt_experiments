@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use z3::ast::Ast;
 use z3::{SatResult, Symbol};
 
-use crate::ast::{Expr, Function, Operator, Statement, Type, TypeKind};
+use crate::ast::{Expr, Function, LogicalOperator, Operator, Statement, Type, TypeKind};
 
 struct Visitor {
     constraints: z3::ast::Bool,
@@ -38,7 +38,7 @@ impl Visitor {
         match statement {
             Statement::Return(expr) => {
                 let expr_visitor = ExprToZ3::new(&self.context);
-                let expr = expr_visitor.to_z3(expr);
+                let expr = expr_visitor.to_z3(expr).as_int().expect("return expression");
                 let return_type =
                     match self.return_type {
                         Some(ref return_type) => return_type.clone(),
@@ -92,31 +92,51 @@ impl<'a> ExprToZ3<'a> {
         }
     }
 
-    fn to_z3(&self, expr: &Expr) -> z3::ast::Int {
+    fn to_z3(&self, expr: &Expr) -> z3::ast::Dynamic {
         match *expr {
             Expr::BinaryOp { ref left, operator, ref right } => {
-                let left = self.to_z3(left);
-                let right = self.to_z3(right);
-                match operator {
-                    Operator::Minus => {
-                        z3::ast::Int::sub(&[left, right])
-                    },
-                    Operator::Plus => {
-                        z3::ast::Int::add(&[left, right])
-                    },
-                    Operator::Times => {
-                        z3::ast::Int::mul(&[left, right])
-                    },
-                }
+                let left = self.to_z3(left).as_int().expect("left");
+                let right = self.to_z3(right).as_int().expect("right");
+                let int =
+                    match operator {
+                        Operator::Minus => {
+                            z3::ast::Int::sub(&[left, right])
+                        },
+                        Operator::Plus => {
+                            z3::ast::Int::add(&[left, right])
+                        },
+                        Operator::Times => {
+                            z3::ast::Int::mul(&[left, right])
+                        },
+                    };
+                int.into()
             },
             Expr::Int(value) => {
-                z3::ast::Int::from_i64(value)
+                z3::ast::Int::from_i64(value).into()
             },
             Expr::Var(ref name) => {
                 match self.context.get(name) {
-                    Some(node) => node.clone(),
+                    Some(node) => node.clone().into(),
                     None => panic!("Undefined variable {}", name),
                 }
+            },
+            Expr::Comparison { ref left, operator, ref right } => {
+                let left = self.to_z3(left).as_int().expect("left");
+                let right = self.to_z3(right).as_int().expect("right");
+                let result =
+                    match operator {
+                        LogicalOperator::Less => {
+                            left.lt(right)
+                        },
+                    };
+                result.into()
+            },
+            Expr::Ternary { ref condition, ref then_value, ref else_value } => {
+                let condition = self.to_z3(condition).as_bool().expect("condition");
+                let then_value = self.to_z3(then_value);
+                let else_value = self.to_z3(else_value);
+                // Ternary is Bool::ite (for if-then-else).
+                condition.ite(&then_value, &else_value)
             },
         }
     }

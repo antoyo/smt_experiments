@@ -32,13 +32,28 @@ pub enum Operator {
     Times,
 }
 
+#[derive(Clone, Copy)]
+pub enum LogicalOperator {
+    Less,
+}
+
 pub enum Expr {
     BinaryOp {
         left: Box<Expr>,
         operator: Operator,
         right: Box<Expr>,
     },
+    Comparison {
+        left: Box<Expr>,
+        operator: LogicalOperator,
+        right: Box<Expr>,
+    },
     Int(i64),
+    Ternary {
+        condition: Box<Expr>,
+        then_value: Box<Expr>,
+        else_value: Box<Expr>,
+    },
     Var(String),
 }
 

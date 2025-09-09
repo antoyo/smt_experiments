@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::ast::{Expr, Function, Operator, Param, Statement, Type, TypeKind};
+use crate::ast::{Expr, Function, LogicalOperator, Operator, Param, Statement, Type, TypeKind};
 use crate::checker::check_function;
 
 mod ast;
@@ -49,7 +49,7 @@ fn main() {
         ],
         parameters: vec![Param {
             name: "n".to_string(),
-            typ: nat,
+            typ: nat.clone(),
         }],
         return_type: posint,
     };
@@ -92,6 +92,32 @@ fn main() {
         return_type: even.clone(),
     };
 
+    let return_value = Expr::Ternary {
+        condition: Box::new(Expr::Comparison {
+            left: Box::new(Expr::Var("o".to_string())),
+            operator: LogicalOperator::Less,
+            right: Box::new(Expr::Int(0)),
+        }),
+        then_value: Box::new(Expr::BinaryOp {
+            left: Box::new(Expr::Int(0)),
+            operator: Operator::Minus,
+            right: Box::new(Expr::Var("o".to_string())),
+        }),
+        else_value: Box::new(Expr::Var("o".to_string())),
+    };
+    let my_abs = Function {
+        body: vec![
+            Statement::Return(return_value),
+        ],
+        parameters: vec![
+            Param {
+                name: "o".to_string(),
+                typ: int.clone(),
+            },
+        ],
+        return_type: nat.clone(),
+    };
+
     let return_value = Expr::BinaryOp {
         left: Box::new(Expr::Var("n".to_string())),
         operator: Operator::Times,
@@ -113,6 +139,7 @@ fn main() {
     check_function(&succ); // ok
     check_function(&plus2); // ok
     check_function(&plus_odd); // ok
+    check_function(&my_abs); // ok
     check_function(&square); // ok
 
     let return_value = Expr::BinaryOp {
